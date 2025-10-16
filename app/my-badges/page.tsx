@@ -1,16 +1,23 @@
 'use client';
 
+import { useState } from 'react';
 import { useAccount } from 'wagmi';
 import { Header } from '../components/Header';
+import { ListBadgeModal } from '../components/ListBadgeModal';
 import { UserCircleIcon, PlusCircleIcon } from '@heroicons/react/24/outline';
 import { SparklesIcon } from '@heroicons/react/24/solid';
+import { useOwnedBadges } from '@/lib/hooks/useBadgeContract';
 
 export default function MyBadgesPage() {
   const { address, isConnected } = useAccount();
+  const { balance } = useOwnedBadges(address);
+  const [selectedBadge, setSelectedBadge] = useState<{ tokenId: bigint; name: string } | null>(null);
 
+  // Mock badges for demonstration
   const myBadges = [
     {
       id: '1',
+      tokenId: 1n,
       name: 'Early Adopter',
       description: 'Awarded to the first 1000 users',
       rarity: 'legendary',
@@ -18,12 +25,17 @@ export default function MyBadgesPage() {
     },
     {
       id: '2',
+      tokenId: 2n,
       name: 'Community Builder',
       description: 'Referred 10+ users',
       rarity: 'common',
       acquired: '2024-02-20',
     },
   ];
+
+  const handleListForSale = (tokenId: bigint, name: string) => {
+    setSelectedBadge({ tokenId, name });
+  };
 
   if (!isConnected) {
     return (
@@ -44,11 +56,18 @@ export default function MyBadgesPage() {
     <div className="min-h-screen bg-black">
       <Header />
       <main className="max-w-7xl mx-auto px-6 py-12">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">My Badges</h1>
-          <p className="text-gray-400">
-            Wallet: {address?.slice(0, 6)}...{address?.slice(-4)}
-          </p>
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold text-white mb-2">My Badges</h1>
+            <p className="text-gray-400">
+              Wallet: {address?.slice(0, 6)}...{address?.slice(-4)}
+            </p>
+            {balance !== undefined && (
+              <p className="text-sm text-gray-500 mt-1">
+                Total Badges: {balance.toString()}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -65,7 +84,10 @@ export default function MyBadgesPage() {
                 <p className="text-sm text-gray-400 mb-4">{badge.description}</p>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-gray-500">Acquired: {badge.acquired}</span>
-                  <button className="bg-green-500 text-white px-4 py-1 rounded text-sm hover:bg-green-600">
+                  <button
+                    onClick={() => handleListForSale(badge.tokenId, badge.name)}
+                    className="bg-green-500 text-white px-4 py-1 rounded text-sm hover:bg-green-600 transition-colors"
+                  >
                     List for Sale
                   </button>
                 </div>
@@ -81,6 +103,15 @@ export default function MyBadgesPage() {
           </div>
         </div>
       </main>
+
+      {selectedBadge && (
+        <ListBadgeModal
+          isOpen={!!selectedBadge}
+          onClose={() => setSelectedBadge(null)}
+          tokenId={selectedBadge.tokenId}
+          badgeName={selectedBadge.name}
+        />
+      )}
     </div>
   );
 }
