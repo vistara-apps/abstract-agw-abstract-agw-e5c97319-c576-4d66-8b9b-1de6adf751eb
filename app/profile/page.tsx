@@ -2,10 +2,13 @@
 
 import { useAccount } from 'wagmi';
 import { Header } from '../components/Header';
+import { WalletInfo } from '../components/WalletInfo';
 import { UserCircleIcon, ChartBarIcon, TrophyIcon } from '@heroicons/react/24/outline';
+import { useOwnedBadges } from '@/lib/hooks/useBadgeContract';
 
 export default function ProfilePage() {
   const { address, isConnected } = useAccount();
+  const { balance } = useOwnedBadges(address);
 
   if (!isConnected) {
     return (
@@ -23,7 +26,7 @@ export default function ProfilePage() {
   }
 
   const stats = [
-    { label: 'Total Badges', value: '12', icon: TrophyIcon },
+    { label: 'Total Badges', value: balance?.toString() || '0', icon: TrophyIcon },
     { label: 'Total Trades', value: '8', icon: ChartBarIcon },
     { label: 'Reputation Score', value: '850', icon: UserCircleIcon },
   ];
@@ -56,6 +59,10 @@ export default function ProfilePage() {
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="mb-8">
+          <WalletInfo />
         </div>
 
         <div className="bg-gray-900 rounded-lg border border-gray-800 p-8">

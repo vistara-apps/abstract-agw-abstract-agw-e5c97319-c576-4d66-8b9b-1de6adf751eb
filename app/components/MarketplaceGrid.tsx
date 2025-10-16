@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { BadgeCard } from './BadgeCard';
 import { MarketplaceFilters } from './MarketplaceFilters';
+import { useActiveListings } from '@/lib/hooks/useMarketplace';
+import { CONTRACTS } from '@/lib/contracts';
 
 interface Badge {
   id: string;
@@ -13,8 +15,10 @@ interface Badge {
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
   seller: string;
   contractAddress: string;
+  tokenId?: bigint;
 }
 
+// Mock badges for demonstration - in production, these would come from metadata
 const MOCK_BADGES: Badge[] = [
   {
     id: '1',
@@ -24,7 +28,8 @@ const MOCK_BADGES: Badge[] = [
     price: '0.5',
     rarity: 'legendary',
     seller: '0x1234...5678',
-    contractAddress: '0xabcd...efgh',
+    contractAddress: CONTRACTS.BADGE_NFT,
+    tokenId: 1n,
   },
   {
     id: '2',
@@ -34,7 +39,8 @@ const MOCK_BADGES: Badge[] = [
     price: '0.2',
     rarity: 'epic',
     seller: '0x2345...6789',
-    contractAddress: '0xbcde...fghi',
+    contractAddress: CONTRACTS.BADGE_NFT,
+    tokenId: 2n,
   },
   {
     id: '3',
@@ -44,7 +50,8 @@ const MOCK_BADGES: Badge[] = [
     price: '0.1',
     rarity: 'rare',
     seller: '0x3456...7890',
-    contractAddress: '0xcdef...ghij',
+    contractAddress: CONTRACTS.BADGE_NFT,
+    tokenId: 3n,
   },
   {
     id: '4',
@@ -54,13 +61,15 @@ const MOCK_BADGES: Badge[] = [
     price: '0.05',
     rarity: 'common',
     seller: '0x4567...8901',
-    contractAddress: '0xdefg...hijk',
+    contractAddress: CONTRACTS.BADGE_NFT,
+    tokenId: 4n,
   },
 ];
 
 export function MarketplaceGrid() {
   const [selectedRarity, setSelectedRarity] = useState<string>('all');
   const [priceRange, setPriceRange] = useState<string>('all');
+  const { isLoading, refetch } = useActiveListings();
 
   const filteredBadges = MOCK_BADGES.filter((badge) => {
     if (selectedRarity !== 'all' && badge.rarity !== selectedRarity) {
@@ -81,9 +90,18 @@ export function MarketplaceGrid() {
   return (
     <section className="bg-black py-12 px-6 min-h-screen">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">Badge Marketplace</h1>
-          <p className="text-gray-400">Discover and trade digital badges</p>
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold text-white mb-2">Badge Marketplace</h1>
+            <p className="text-gray-400">Discover and trade digital badges</p>
+          </div>
+          <button
+            onClick={() => refetch()}
+            disabled={isLoading}
+            className="bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50"
+          >
+            {isLoading ? 'Refreshing...' : 'Refresh Listings'}
+          </button>
         </div>
 
         <MarketplaceFilters
@@ -93,16 +111,25 @@ export function MarketplaceGrid() {
           setPriceRange={setPriceRange}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredBadges.map((badge) => (
-            <BadgeCard key={badge.id} badge={badge} />
-          ))}
-        </div>
-
-        {filteredBadges.length === 0 && (
+        {isLoading ? (
           <div className="text-center py-20">
-            <p className="text-gray-400 text-lg">No badges found matching your filters</p>
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
+            <p className="text-gray-400 mt-4">Loading marketplace...</p>
           </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredBadges.map((badge) => (
+                <BadgeCard key={badge.id} badge={badge} onPurchaseSuccess={() => refetch()} />
+              ))}
+            </div>
+
+            {filteredBadges.length === 0 && (
+              <div className="text-center py-20">
+                <p className="text-gray-400 text-lg">No badges found matching your filters</p>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>
